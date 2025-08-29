@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài Giảng Tiếng Anh Lớp 3</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .draggable {
+            cursor: grab;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            user-select: none;
+            touch-action: none;
+            text-transform: capitalize;
+        }
+        .draggable:active {
+            cursor: grabbing;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            transform: scale(1.1) rotate(5deg);
+        }
+        .drop-zone {
+            transition: background-color 0.3s ease, transform 0.3s ease;
+            border-style: dashed;
+            min-height: 40px;
+        }
+        .drop-zone.drag-over {
+            background-color: #e2e8f0;
+            transform: scale(1.05);
+        }
+        .correct {
+            background-color: #d1fae5;
+            animation: bounce 0.5s ease;
+        }
+        .incorrect {
+            background-color: #fee2e2;
+            animation: shake 0.5s ease;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        .img-container {
+            width: 150px;
+            height: 150px;
+            overflow: hidden;
+            border-radius: 12px;
+            margin-top: 1rem;
+        }
+        .img-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex flex-col items-center justify-center min-h-screen py-10">
+
+    <div class="bg-white rounded-3xl shadow-xl p-8 max-w-4xl mx-auto w-full">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-blue-600">Bài Giảng Tiếng Anh Lớp 3</h1>
+            <p class="text-lg text-gray-600 mt-2">Kéo từ đúng vào ô trống!</p>
+        </div>
+
+        <div id="exercise-container" class="space-y-8">
+            <!-- Bài tập sẽ được tạo bởi JavaScript -->
+        </div>
+
+        <div class="mt-8 text-center flex flex-col items-center space-y-4">
+            <div class="flex space-x-4">
+                <button id="check-button" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transition transform hover:scale-105">
+                    Kiểm Tra
+                </button>
+                <button id="next-button" class="bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 px-8 rounded-full shadow-lg transition transform hover:scale-105">
+                    Câu Tiếp
+                </button>
+            </div>
+            <div id="feedback-message" class="mt-4 text-xl font-semibold"></div>
+        </div>
+    </div>
+
+    <script>
+        const exercises = [
+            { sentence: "This is a ...", blanks: ["apple"], options: ["apple", "run", "happy"], correct: "apple", explanation: "Đây là tên của một đồ vật, chúng ta cần một danh từ (Noun)." },
+            { sentence: "I can ... fast.", blanks: ["run"], options: ["run", "cat", "green"], correct: "run", explanation: "Đây là một hành động, chúng ta cần một động từ (Verb)." },
+            { sentence: "The girl is ... a ball.", blanks: ["playing"], options: ["playing", "book", "tall"], correct: "playing", explanation: "Hành động đang diễn ra, chúng ta cần một động từ." },
+            { sentence: "My favorite animal is a ...", blanks: ["dog"], options: ["dog", "jump", "sad"], correct: "dog", explanation: "Đây là tên của một con vật, chúng ta cần một danh từ." },
+            { sentence: "He is ... the book.", blanks: ["reading"], options: ["reading", "table", "small"], correct: "reading", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "I have a big ...", blanks: ["house"], options: ["house", "sing", "quiet"], correct: "house", explanation: "Đây là tên của một đồ vật/nơi chốn, chúng ta cần một danh từ." },
+            { sentence: "She can ... a song.", blanks: ["sing"], options: ["sing", "pencil", "fast"], correct: "sing", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "I am eating a sweet ...", blanks: ["cake"], options: ["cake", "walk", "loud"], correct: "cake", explanation: "Đây là tên của một đồ vật, chúng ta cần một danh từ." },
+            { sentence: "Birds can ... in the sky.", blanks: ["fly"], options: ["fly", "chair", "blue"], correct: "fly", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "My shirt is ...", blanks: ["blue"], options: ["blue", "eat", "bird"], correct: "blue", explanation: "Đây là màu sắc, chúng ta cần một tính từ (Adjective)." },
+            { sentence: "I have a new ...", blanks: ["pen"], options: ["pen", "sleep", "long"], correct: "pen", explanation: "Đây là tên của một đồ vật, chúng ta cần một danh từ." },
+            { sentence: "The boy can ... the rope.", blanks: ["climb"], options: ["climb", "car", "happy"], correct: "climb", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "The baby is ...", blanks: ["sleeping"], options: ["sleeping", "ball", "new"], correct: "sleeping", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "I see a big ...", blanks: ["tree"], options: ["tree", "draw", "tall"], correct: "tree", explanation: "Đây là tên của một đồ vật, chúng ta cần một danh từ." },
+            { sentence: "She can ... a picture.", blanks: ["draw"], options: ["draw", "door", "red"], correct: "draw", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "This is a big ...", blanks: ["bus"], options: ["bus", "drive", "yellow"], correct: "bus", explanation: "Đây là tên của một đồ vật, chúng ta cần một danh từ." },
+            { sentence: "He can ... a bike.", blanks: ["ride"], options: ["ride", "desk", "big"], correct: "ride", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "I like to eat a sweet ...", blanks: ["cookie"], options: ["cookie", "smile", "warm"], correct: "cookie", explanation: "Đây là tên của một đồ vật, chúng ta cần một danh từ." },
+            { sentence: "The sun is ...", blanks: ["shining"], options: ["shining", "flower", "bright"], correct: "shining", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "My mom is a ...", blanks: ["teacher"], options: ["teacher", "teach", "teaching"], correct: "teacher", explanation: "Đây là tên của một người, chúng ta cần một danh từ." },
+            { sentence: "The boy is very ...", blanks: ["happy"], options: ["happy", "eat", "park"], correct: "happy", explanation: "Đây là một cảm xúc, chúng ta cần một tính từ." },
+            { sentence: "We can ... with our hands.", blanks: ["write"], options: ["write", "friend", "quiet"], correct: "write", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "My favorite fruit is a ...", blanks: ["banana"], options: ["banana", "jump", "sweet"], correct: "banana", explanation: "Đây là tên của một đồ vật, chúng ta cần một danh từ." },
+            { sentence: "I see a tall ...", blanks: ["building"], options: ["building", "build", "building"], correct: "building", explanation: "Đây là tên của một đồ vật, chúng ta cần một danh từ." },
+            { sentence: "The baby is ...", blanks: ["crying"], options: ["crying", "toy", "small"], correct: "crying", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "I have a new ...", blanks: ["ball"], options: ["ball", "kick", "red"], correct: "ball", explanation: "Đây là tên của một đồ vật, chúng ta cần một danh từ." },
+            { sentence: "The girl can ... a ball.", blanks: ["kick"], options: ["kick", "jump", "run"], correct: "kick", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "My new bag is very ...", blanks: ["beautiful"], options: ["beautiful", "beauty", "beautify"], correct: "beautiful", explanation: "Đây là một tính từ, chúng ta cần một tính từ để miêu tả cái túi." },
+            { sentence: "He is a good ...", blanks: ["student"], options: ["study", "student", "studious"], correct: "student", explanation: "Đây là tên của một người, chúng ta cần một danh từ." },
+            { sentence: "We can ... with our mouths.", blanks: ["speak"], options: ["speak", "speakable", "speaking"], correct: "speak", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "My favorite color is ...", blanks: ["red"], options: ["red", "read", "reading"], correct: "red", explanation: "Đây là một tính từ, chúng ta cần một tính từ để miêu tả màu sắc." },
+            { sentence: "I see a ... on the grass.", blanks: ["flower"], options: ["flower", "flowery", "flowering"], correct: "flower", explanation: "Đây là tên của một đồ vật, chúng ta cần một danh từ." },
+            { sentence: "The boy can ... the rope.", blanks: ["climb"], options: ["climb", "climbing", "climber"], correct: "climb", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "The girl is very ...", blanks: ["smart"], options: ["smart", "smartly", "smartness"], correct: "smart", explanation: "Đây là một tính từ, chúng ta cần một tính từ để miêu tả người." },
+            { sentence: "I have a new ... to play with.", blanks: ["toy"], options: ["toy", "play", "playful"], correct: "toy", explanation: "Đây là tên của một đồ vật, chúng ta cần một danh từ." },
+            { sentence: "The baby is ... in the crib.", blanks: ["sleeping"], options: ["sleeping", "sleepy", "sleep"], correct: "sleeping", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "The sun is ...", blanks: ["shining"], options: ["shining", "shiny", "shine"], correct: "shining", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "The cat is ... on the mat.", blanks: ["sleeping"], options: ["sleeping", "sleepy", "sleep"], correct: "sleeping", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "My dad is a ...", blanks: ["doctor"], options: ["doctor", "doctored", "doctoring"], correct: "doctor", explanation: "Đây là tên của một nghề nghiệp, chúng ta cần một danh từ." },
+            { sentence: "The girl can ... a beautiful picture.", blanks: ["draw"], options: ["draw", "drawing", "drawer"], correct: "draw", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "We can ... with our legs.", blanks: ["walk"], options: ["walk", "walkable", "walking"], correct: "walk", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "I see a big ... in the sky.", blanks: ["plane"], options: ["plane", "flying", "fly"], correct: "plane", explanation: "Đây là tên của một đồ vật, chúng ta cần một danh từ." },
+            { sentence: "The boy is ...", blanks: ["running"], options: ["running", "run", "runner"], correct: "running", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "My favorite food is ...", blanks: ["pizza"], options: ["pizza", "eat", "eatable"], correct: "pizza", explanation: "Đây là tên của một đồ vật, chúng ta cần một danh từ." },
+            { sentence: "She can ... very well.", blanks: ["cook"], options: ["cook", "cookable", "cooking"], correct: "cook", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "I have a new ...", blanks: ["book"], options: ["book", "read", "reading"], correct: "book", explanation: "Đây là tên của một đồ vật, chúng ta cần một danh từ." },
+            { sentence: "The car is very ...", blanks: ["fast"], options: ["fast", "fasten", "fastening"], correct: "fast", explanation: "Đây là một tính từ, chúng ta cần một tính từ để miêu tả cái xe." },
+            { sentence: "The boy is ... his teeth.", blanks: ["brushing"], options: ["brush", "brushing", "brushable"], correct: "brushing", explanation: "Đây là một hành động, chúng ta cần một động từ." },
+            { sentence: "I love to eat ...", blanks: ["chocolate"], options: ["chocolate", "sweet", "sweeten"], correct: "chocolate", explanation: "Đây là tên của một đồ vật, chúng ta cần một danh từ." },
+            { sentence: "The girl is very ...", blanks: ["beautiful"], options: ["beautiful", "beautify", "beauty"], correct: "beautiful", explanation: "Đây là một tính từ, chúng ta cần một tính từ để miêu tả người." }
+        ];
+
+        let currentExerciseIndex = 0;
+        let score = 0;
+        let hasChecked = false;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderExercise(currentExerciseIndex);
+            document.getElementById('check-button').addEventListener('click', checkAnswer);
+            document.getElementById('next-button').addEventListener('click', nextQuestion);
+        });
+
+        function renderExercise(index) {
+            const container = document.getElementById('exercise-container');
+            container.innerHTML = '';
+            hasChecked = false;
+            document.getElementById('feedback-message').textContent = "";
+            document.getElementById('check-button').style.display = 'block';
+            document.getElementById('next-button').style.display = 'block';
+
+            if (index >= exercises.length) {
+                showSummary();
+                return;
+            }
+
+            const exercise = exercises[index];
+            const exerciseHTML = `
+                <div class="bg-gray-50 rounded-2xl p-6 shadow-inner flex flex-col items-center">
+                    <div class="text-lg md:text-xl font-bold text-gray-700 mb-4">Câu ${index + 1} / ${exercises.length}</div>
+                    <p id="sentence-${index}" class="text-gray-800 text-lg md:text-xl leading-relaxed">
+                        ${exercise.sentence.replace('...', `<span class="drop-zone border-2 border-dashed border-gray-400 rounded-lg p-2 md:p-3 inline-block w-40 h-10 md:h-12 align-middle mx-1" data-correct="${exercise.correct}"></span>`)}
+                    </p>
+                    <div id="options-${index}" class="flex flex-wrap gap-4 mt-6 justify-center md:justify-start">
+                        ${exercise.options.sort(() => Math.random() - 0.5).map(option => `
+                            <div class="draggable bg-blue-400 text-white font-semibold py-2 px-6 rounded-full shadow-md hover:bg-blue-500 transition-colors" draggable="true" data-word="${option}">
+                                ${option}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                <div id="explanation-${index}" class="bg-blue-100 border-l-4 border-blue-500 text-blue-700 p-4 mt-4 hidden rounded-lg">
+                    <p class="font-bold">Giải thích:</p>
+                    <p>${exercise.explanation}</p>
+                </div>
+            `;
+            container.innerHTML = exerciseHTML;
+
+            addEventListenersForDragAndDrop();
+        }
+
+        function addEventListenersForDragAndDrop() {
+            const draggables = document.querySelectorAll('.draggable');
+            const dropZones = document.querySelectorAll('.drop-zone');
+
+            draggables.forEach(draggable => {
+                draggable.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', e.target.dataset.word);
+                    e.target.classList.add('opacity-50');
+                });
+                draggable.addEventListener('dragend', (e) => {
+                    e.target.classList.remove('opacity-50');
+                });
+                
+                draggable.addEventListener('touchstart', (e) => {
+                    const touch = e.touches[0];
+                    draggable.dataset.touchX = touch.clientX;
+                    draggable.dataset.touchY = touch.clientY;
+                    draggable.classList.add('opacity-50');
+                });
+
+                draggable.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    const diffX = touch.clientX - draggable.dataset.touchX;
+                    const diffY = touch.clientY - draggable.dataset.touchY;
+                    draggable.style.transform = `translate(${diffX}px, ${diffY}px)`;
+                });
+
+                draggable.addEventListener('touchend', (e) => {
+                    draggable.style.transform = 'translate(0, 0)';
+                    draggable.classList.remove('opacity-50');
+                    const touch = e.changedTouches[0];
+                    const dropZone = document.elementFromPoint(touch.clientX, touch.clientY).closest('.drop-zone');
+
+                    if (dropZone && dropZone.children.length === 0) {
+                        const word = draggable.dataset.word;
+                        const newElement = document.createElement('div');
+                        newElement.className = "text-center w-full h-full flex items-center justify-center text-gray-900 font-bold";
+                        newElement.textContent = word;
+                        newElement.dataset.word = word;
+                        dropZone.appendChild(newElement);
+                        draggable.style.display = 'none';
+                    }
+                });
+            });
+
+            dropZones.forEach(zone => {
+                zone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    zone.classList.add('drag-over');
+                });
+                zone.addEventListener('dragleave', () => {
+                    zone.classList.remove('drag-over');
+                });
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    const data = e.dataTransfer.getData('text/plain');
+                    const droppedWordElement = document.querySelector(`.draggable[data-word="${data}"]`);
+
+                    if (zone.children.length === 0) {
+                        const newElement = document.createElement('div');
+                        newElement.className = "text-center w-full h-full flex items-center justify-center text-gray-900 font-bold";
+                        newElement.textContent = data;
+                        newElement.dataset.word = data;
+                        zone.appendChild(newElement);
+                        droppedWordElement.style.display = 'none';
+                    }
+                    zone.classList.remove('drag-over');
+                });
+            });
+        }
+
+        function checkAnswer() {
+            const dropZone = document.querySelector('.drop-zone');
+            const droppedWordElement = dropZone.querySelector('div');
+            const feedbackMessage = document.getElementById('feedback-message');
+            const explanationDiv = document.getElementById(`explanation-${currentExerciseIndex}`);
+
+            if (hasChecked) {
+                feedbackMessage.textContent = "Bạn đã kiểm tra câu này. Vui lòng nhấn 'Câu Tiếp' để chuyển câu.";
+                feedbackMessage.className = "mt-4 text-xl font-semibold text-gray-600";
+                return;
+            }
+
+            if (!droppedWordElement) {
+                feedbackMessage.textContent = "Vui lòng kéo một từ vào ô trống!";
+                feedbackMessage.className = "mt-4 text-xl font-semibold text-red-600";
+                return;
+            }
+
+            const droppedWord = droppedWordElement.dataset.word;
+            const correctWord = dropZone.dataset.correct;
+
+            if (droppedWord === correctWord) {
+                score++;
+                dropZone.classList.add('correct');
+                dropZone.classList.remove('incorrect');
+                feedbackMessage.textContent = "Chính xác! 🎉";
+                feedbackMessage.className = "mt-4 text-xl font-semibold text-green-600";
+                explanationDiv.classList.remove('hidden');
+                hasChecked = true;
+            } else {
+                dropZone.classList.add('incorrect');
+                dropZone.classList.remove('correct');
+                feedbackMessage.textContent = "Chưa chính xác. Thử lại nhé! 🤔";
+                feedbackMessage.className = "mt-4 text-xl font-semibold text-red-600";
+                explanationDiv.classList.remove('hidden');
+                const optionsContainer = document.getElementById(`options-${currentExerciseIndex}`);
+                const draggableElements = optionsContainer.querySelectorAll('.draggable');
+                draggableElements.forEach(el => el.style.display = 'block');
+                dropZone.innerHTML = '';
+            }
+        }
+        
+        function nextQuestion() {
+            if (currentExerciseIndex < exercises.length - 1) {
+                currentExerciseIndex++;
+                renderExercise(currentExerciseIndex);
+            } else {
+                showSummary();
+            }
+        }
+
+        function showSummary() {
+            const container = document.getElementById('exercise-container');
+            container.innerHTML = `
+                <div class="text-center text-3xl md:text-4xl font-extrabold text-green-700">
+                    <p>Hoàn thành! 🎉</p>
+                    <p class="mt-4">Tổng kết kết quả của bạn:</p>
+                    <p class="mt-2 text-blue-600">${score} / ${exercises.length}</p>
+                </div>
+            `;
+            document.getElementById('check-button').style.display = 'none';
+            document.getElementById('next-button').style.display = 'none';
+            document.getElementById('feedback-message').textContent = "";
+        }
+    </script>
+</body>
+</html>
